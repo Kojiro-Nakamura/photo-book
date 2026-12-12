@@ -1,4 +1,4 @@
-﻿import { defineConfig } from 'vite';
+import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
@@ -12,7 +12,7 @@ export default defineConfig({
         short_name: '写真台帳',
         description: 'GPS付き写真を取り込み、位置図と台帳を自動生成するアプリ',
         theme_color: '#2563eb',
-        background_color: '#ffffff',
+        background_color: '#f8fafc',
         display: 'standalone',
         lang: 'ja',
         icons: [
@@ -37,6 +37,22 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}'],
         runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'google-fonts-stylesheets'
+            }
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-webfonts',
+              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          },
           {
             urlPattern: /^https:\/\/cdn\.tailwindcss\.com\/.*/i,
             handler: 'CacheFirst',

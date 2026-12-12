@@ -1,653 +1,717 @@
-/* 基本スクロールバー設定 */
-
-        ::-webkit-scrollbar { width: 8px; }
-
-        ::-webkit-scrollbar-track { background: #f1f1f1; }
-
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-
-
-        /* 印刷用スタイル */
-
-        @media print {
-
-            /* 背景色やグラフィックを強制的に印刷する */
-
-            * {
-
-                -webkit-print-color-adjust: exact !important;
-
-                print-color-adjust: exact !important;
-
-            }
-
-            @page {
-
-                size: A4;
-
-                margin: 0;
-
-            }
-
-            body {
-
-                background: white;
-
-                margin: 0;
-
-                padding: 0;
-
-                overflow: visible !important;
-
-                display: block !important;
-
-            }
-
-            /* 印刷時に不要なUIを隠す */
-
-            .no-print {
-
-                display: none !important;
-
-            }
-
-            
-
-            /* 位置図・台帳の重なり防止＆縦積み設定 */
-
-            .app-container, .sidebar, .main-content {
-
-                display: block !important;
-
-                position: static !important;
-
-                height: auto !important;
-
-                min-height: 0 !important;
-
-                overflow: visible !important;
-
-                width: 100% !important;
-
-                padding: 0 !important;
-
-                margin: 0 !important;
-
-                border: none !important;
-
-                z-index: auto !important;
-
-                background: white !important;
-
-            }
-
-
-
-            /* 位置図のA4ページ設定（1ページ目） */
-
-            .map-page-container {
-
-                width: 210mm !important;
-
-                height: 296mm !important;
-
-                padding: 15mm 25mm !important;
-
-                margin: 0 auto !important;
-
-                box-sizing: border-box !important;
-
-                display: flex !important;
-
-                flex-direction: column !important;
-
-                background: white !important;
-
-                /* 改ページを強制 */
-
-                page-break-after: always !important;
-
-                break-after: page !important;
-
-                page-break-inside: avoid !important;
-
-                break-inside: avoid !important;
-
-            }
-
-
-
-            /* 位置図のヘッダーとフッターを表示 */
-
-            .print-map-header, .print-map-footer {
-
-                display: block !important;
-
-            }
-
-
-
-            /* 地図本体の枠とレイアウト調整 */
-
-            #map-wrapper {
-
-                height: 220mm !important;
-
-                flex: none !important;
-
-                width: 100% !important;
-
-                border: 2px solid #334155 !important;
-
-                position: relative !important;
-
-                margin: 0 !important;
-
-                box-sizing: border-box !important;
-
-            }
-
-            .leaflet-control-zoom, .leaflet-control-attribution, .leaflet-control-layers {
-
-                display: none !important;
-
-            }
-
-
-
-            /* 台帳のA4ページ設定（2ページ目以降） */
-
-            #report-container {
-
-                display: block !important;
-
-                zoom: 1 !important;
-
-                margin: 0 !important;
-
-                padding: 0 !important;
-
-            }
-
-            .report-page {
-
-                width: 210mm !important;
-
-                height: 296mm !important;
-
-                margin: 0 !important;
-
-                padding: 12mm 20mm !important;
-
-                box-shadow: none !important;
-
-                border: none !important;
-
-                box-sizing: border-box !important;
-
-                display: flex !important;
-
-                flex-direction: column !important;
-
-                /* 改ページを強制 */
-
-                page-break-after: always !important;
-
-                break-after: page !important;
-
-                page-break-inside: avoid !important;
-
-                break-inside: avoid !important;
-
-            }
-
-            .report-page:last-child {
-
-                page-break-after: auto !important;
-
-                break-after: auto !important;
-
-            }
-
-
-
-            /* 選択枠の印刷時リセット */
-
-            .photo-frame {
-
-                border-color: transparent !important;
-
-                background-color: transparent !important;
-
-            }
-
-
-
-            /* 入力フォームを印刷用にスタイル変更（枠線を消すなど） */
-
-            input, textarea {
-
-                border: none !important;
-
-                background: transparent !important;
-
-                box-shadow: none !important;
-
-                resize: none !important;
-
-                color: black !important;
-
-            }
-
-            input::placeholder, textarea::placeholder {
-
-                color: transparent !important;
-
-            }
-
-        }
-
-
-
-        /* 画面表示用のスタイル */
-
-        @media screen {
-
-            .no-screen {
-
-                display: none !important;
-
-            }
-
-            .map-page-container {
-
-                display: flex;
-
-                flex-direction: column;
-
-                flex: 1;
-
-                width: 100%;
-
-                height: 100%;
-
-            }
-
-            .report-page {
-
-                width: 210mm;
-
-                height: 297mm;
-
-                background: white;
-
-                margin: 0 auto 2rem auto;
-
-                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-
-                padding: 12mm 20mm;
-
-                box-sizing: border-box;
-
-                display: flex;
-
-                flex-direction: column;
-
-            }
-
-        }
-
-
-
-        /* アプリ内印刷プレビューモード用スタイル */
-
-        body.print-preview-mode {
-
-            overflow: auto !important;
-
-        }
-
-        
-
-        body.print-preview-mode .app-container,
-
-        body.print-preview-mode .sidebar,
-
-        body.print-preview-mode .main-content {
-
-            display: block !important;
-
-            position: static !important;
-
-            height: auto !important;
-
-            min-height: 0 !important;
-
-            overflow: visible !important;
-
-            width: 100% !important;
-
-            border: none !important;
-
-            box-shadow: none !important;
-
-            z-index: auto !important;
-
-            background: transparent !important;
-
-        }
-
-
-
-        body.print-preview-mode .app-container {
-
-            padding-top: 80px !important;
-
-            background: #cbd5e1 !important;
-
-            min-height: 100vh !important;
-
-        }
-
-
-
-        body.print-preview-mode .sidebar > div:not(.map-page-container) {
-
-            display: none !important;
-
-        }
-
-
-
-        body.print-preview-mode .main-content {
-
-            padding: 0 !important;
-
-        }
-
-
-
-        body.print-preview-mode .map-page-container {
-
-            width: 210mm !important;
-
-            height: 296mm !important;
-
-            padding: 15mm 25mm !important;
-
-            margin: 0 auto 2rem auto !important;
-
-            background: white !important;
-
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
-
-            display: flex !important;
-
-            flex-direction: column !important;
-
-            flex: none !important;
-
-            position: relative !important;
-
-        }
-
-        
-
-        body.print-preview-mode .print-map-header, 
-
-        body.print-preview-mode .print-map-footer {
-
-            display: block !important;
-
-        }
-
-        body.print-preview-mode #map-wrapper {
-
-            height: 220mm !important;
-
-            flex: none !important;
-
-            border: 2px solid #334155 !important;
-
-        }
-
-        body.print-preview-mode .leaflet-control-container,
-
-        body.print-preview-mode #fit-map-btn {
-
-            display: none !important;
-
-        }
-
-        body.print-preview-mode #report-container {
-
-            zoom: 1 !important;
-
-        }
-
-        body.print-preview-mode .photo-frame {
-
-            border-color: transparent !important;
-
-            background-color: transparent !important;
-
-        }
-
-        body.print-preview-mode .photo-frame input[type="checkbox"],
-
-        body.print-preview-mode .photo-frame .custom-checkbox-label,
-
-        body.print-preview-mode .photo-image-wrapper .group-hover\:flex {
-
-            display: none !important;
-
-        }
-
-        body.print-preview-mode input, 
-
-        body.print-preview-mode textarea {
-
-            border: none !important;
-
-            background: transparent !important;
-
-            box-shadow: none !important;
-
-            resize: none !important;
-
-            color: black !important;
-
-        }
-
-        body.print-preview-mode input::placeholder, 
-
-        body.print-preview-mode textarea::placeholder {
-
-            color: transparent !important;
-
-        }
-
-
-
-        /* 選択用の枠スタイル */
-
-        .photo-frame {
-
-            border: 2px solid transparent;
-
-            padding: 4px;
-
-            margin-bottom: 0;
-
-            border-radius: 6px;
-
-            transition: all 0.2s;
-
-            min-height: 0;
-
-            display: flex;
-
-            flex-direction: column;
-
-            overflow: hidden;
-
-        }
-
-        .photo-frame.selected {
-
-            border-color: #3b82f6;
-
-            background-color: #eff6ff;
-
-        }
-
-
-
-        /* 台帳内のテーブル・要素スタイル */
-
-        .photo-table {
-
-            width: 100%;
-
-            height: 100%;
-
-            border-collapse: collapse;
-
-            page-break-inside: avoid;
-
-            background-color: white;
-
-            table-layout: fixed;
-
-        }
-
-        .photo-table th, .photo-table td {
-
-            border: 1px solid #475569;
-
-            padding: 4px;
-
-        }
-
-        .photo-table th {
-
-            background-color: #f8fafc;
-
-            width: 72px;
-
-            text-align: center;
-
-            font-size: 0.8rem;
-
-        }
-
-        .photo-table tr { height: 1px; }
-
-        .photo-table tr:last-child { height: auto; }
-
-        
-
-        .photo-image-cell {
-
-            width: 62%;
-
-            padding: 2px !important; 
-
-            vertical-align: middle; 
-
-            position: relative;
-
-        }
-
-        .photo-image-wrapper {
-
-            position: absolute;
-
-            inset: 2px;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            background-color: transparent; 
-
-            overflow: hidden;
-
-        }
-
-        .photo-image-wrapper img {
-
-            width: 100%;
-
-            height: 100%;
-
-            object-fit: contain; 
-
-        }
-
-
-
-        /* ドラッグ＆ドロップエリアのアニメーション */
-
-        .drag-over {
-
-            background-color: #eff6ff !important;
-
-            border-color: #3b82f6 !important;
-
-            border-style: solid !important;
-
-        }
-
-        
-
-        /* ローディングオーバーレイ */
-
-        #loading-overlay { display: none; }
-
-        #loading-overlay.active { display: flex; }
-
-
-
-        /* 選択チェックボックスのカスタムデザイン */
-
-        .custom-checkbox-label {
-
-            border: 2px solid #94a3b8;
-
-            background-color: white;
-
-            transition: all 0.2s;
-
-        }
-
-        .custom-checkbox-label:hover { background-color: #f1f5f9; }
-
-        .custom-checkbox-label:has(input:checked) {
-
-            background-color: #eff6ff;
-
-            border-color: #2563eb;
-
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
-
-        }
-
-        .custom-checkbox-label:has(input:checked) span { color: #1d4ed8; }
-
-
-
-        /* 画像書き込み用キャンバス */
-
-        #markup-canvas-container {
-
-            cursor: crosshair;
-
-            touch-action: none; /* スマホでのスクロール防止 */
-
-        }
+/* ==========================================================================
+   Photo Ledger & Location Map — Precision Japanese Editorial Studio CSS
+   ========================================================================== */
+
+:root {
+  --surface-canvas: #eef1f6;
+  --surface-panel: #ffffff;
+  --surface-subtle: #f8fafc;
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --ink-muted: #94a3b8;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.08);
+  --danger: #dc2626;
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
+  --shadow-paper: 0 1px 2px rgba(15, 23, 42, 0.05),
+                  0 12px 32px -4px rgba(15, 23, 42, 0.10),
+                  0 0 0 1px rgba(15, 23, 42, 0.04);
+  --shadow-float: 0 4px 20px -2px rgba(15, 23, 42, 0.10),
+                  0 2px 6px -1px rgba(15, 23, 42, 0.05);
+  --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.28),
+                  0 0 0 1px rgba(15, 23, 42, 0.06);
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont,
+               'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Base Typography & Rendering */
+body {
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.jp-ui {
+  font-feature-settings: "palt";
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Thin Pill Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
+}
+
+/* Studio Canvas (Soft Radial Depth, No Grid) */
+.studio-canvas {
+  background-color: var(--surface-canvas);
+  background-image: radial-gradient(ellipse at 50% 0%, #f8fafc 0%, #eef1f6 100%);
+}
+
+/* Frosted Glass Chrome */
+.glass-light {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-float);
+}
+
+.glass-dark {
+  background: rgba(15, 23, 42, 0.90);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.36),
+              0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+
+/* Custom Sleek Range Slider */
+.modern-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: #e2e8f0;
+  outline: none;
+  cursor: pointer;
+}
+
+.modern-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.modern-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+}
+
+.modern-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.modern-slider::-moz-range-thumb:hover {
+  transform: scale(1.14);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+}
+
+/* Modal Entrance Animation */
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modal-card {
+  box-shadow: var(--shadow-modal);
+  animation: modalIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Markup Toolbar & Color Swatches */
+.markup-tool-btn {
+  color: var(--ink-secondary);
+  border-radius: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.markup-tool-btn:hover {
+  color: var(--ink-primary);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.markup-tool-btn.is-active {
+  background: #ffffff;
+  color: var(--accent);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12),
+              0 0 0 1px rgba(37, 99, 235, 0.25);
+}
+
+.color-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  flex-shrink: 0;
+}
+
+.color-swatch:hover {
+  transform: scale(1.12);
+}
+
+.color-swatch.is-active {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--accent);
+}
+
+/* ==========================================================================
+   Screen-only UI & Modern Leaflet Controls
+   ========================================================================== */
+@media screen {
+  .no-screen {
+    display: none !important;
+  }
+
+  .map-page-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .report-page {
+    width: 210mm;
+    height: 297mm;
+    background: #ffffff;
+    margin: 0 auto 2rem auto;
+    border-radius: 4px;
+    box-shadow: var(--shadow-paper);
+    padding: 12mm 20mm;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Modern Frosted Leaflet Controls */
+  .leaflet-touch .leaflet-control-layers,
+  .leaflet-touch .leaflet-bar,
+  .leaflet-control-zoom,
+  .leaflet-control-layers {
+    border: 1px solid rgba(15, 23, 42, 0.10) !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.90) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-float) !important;
+    overflow: hidden;
+  }
+
+  .leaflet-control-zoom a {
+    background: transparent !important;
+    color: #334155 !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+    width: 32px !important;
+    height: 32px !important;
+    line-height: 32px !important;
+    font-size: 16px !important;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .leaflet-control-zoom a:last-child {
+    border-bottom: none !important;
+  }
+
+  .leaflet-control-zoom a:hover {
+    background: rgba(37, 99, 235, 0.08) !important;
+    color: var(--accent) !important;
+  }
+
+  .leaflet-control-layers-toggle {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .leaflet-control-layers-expanded {
+    padding: 8px 12px !important;
+    font-family: var(--font-sans) !important;
+    font-size: 12px !important;
+    color: var(--ink-primary) !important;
+  }
+
+  .leaflet-popup-content-wrapper {
+    border-radius: 14px !important;
+    box-shadow: var(--shadow-float) !important;
+    border: 1px solid var(--border-subtle);
+    padding: 2px !important;
+    font-family: var(--font-sans) !important;
+  }
+
+  .leaflet-popup-content {
+    margin: 10px 12px !important;
+  }
+
+  .leaflet-popup-tip {
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12) !important;
+  }
+}
+
+/* Custom Map Marker Badge */
+.custom-marker-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background-color: #2563eb;
+  color: #ffffff;
+  border-radius: 9999px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+  z-index: 2;
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.custom-marker:hover .custom-marker-badge {
+  transform: scale(1.12);
+  background-color: #1d4ed8;
+}
+
+/* ==========================================================================
+   Photo Card, Selection & Action Dock
+   ========================================================================== */
+.photo-frame {
+  border: 1.5px solid transparent;
+  padding: 5px;
+  margin-bottom: 0;
+  border-radius: 8px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.photo-frame.selected {
+  border-color: #3b82f6;
+  background-color: rgba(239, 246, 255, 0.72);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+/* Pill Checkbox Toggle */
+.custom-checkbox-label {
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  border-radius: 9999px;
+  transition: all 0.15s ease;
+}
+
+.custom-checkbox-label:hover {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.custom-checkbox-label:has(input:checked) {
+  background-color: #eff6ff;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+
+.custom-checkbox-label:has(input:checked) span {
+  color: #1d4ed8;
+}
+
+/* Photo Action Dock (Hover / Focus-Within Pill) */
+.photo-action-dock {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translate(-50%, 6px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.30);
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.photo-image-wrapper:hover .photo-action-dock,
+.photo-image-wrapper:focus-within .photo-action-dock {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+/* Ledger Table Styles (Preserved for A4 Print Precision) */
+.photo-table {
+  width: 100%;
+  height: 100%;
+  border-collapse: collapse;
+  page-break-inside: avoid;
+  background-color: #ffffff;
+  table-layout: fixed;
+}
+
+.photo-table th,
+.photo-table td {
+  border: 1px solid #475569;
+  padding: 4px;
+}
+
+.photo-table th {
+  background-color: #f8fafc;
+  width: 72px;
+  text-align: center;
+  font-size: 0.8rem;
+}
+
+.photo-table tr {
+  height: 1px;
+}
+
+.photo-table tr:last-child {
+  height: auto;
+}
+
+.photo-image-cell {
+  width: 62%;
+  padding: 2px !important;
+  vertical-align: middle;
+  position: relative;
+}
+
+.photo-image-wrapper {
+  position: absolute;
+  inset: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  overflow: hidden;
+}
+
+.photo-image-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Dropzone Drag-over State */
+.drag-over {
+  background-color: #eff6ff !important;
+  border-color: #2563eb !important;
+  border-style: solid !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+/* Loading Overlay */
+#loading-overlay {
+  display: none;
+}
+
+#loading-overlay.active {
+  display: flex;
+}
+
+/* Markup Canvas Container */
+#markup-canvas-container {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* ==========================================================================
+   Responsive Breakpoint (Tablets / Compact Viewports)
+   ========================================================================== */
+@media screen and (max-width: 960px) {
+  body {
+    overflow: auto !important;
+  }
+
+  .app-container {
+    flex-direction: column;
+    height: auto !important;
+    min-height: 100vh;
+  }
+
+  .sidebar {
+    width: 100% !important;
+    height: auto !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .map-page-container {
+    height: 360px !important;
+    flex: none !important;
+  }
+
+  .main-content {
+    padding: 1.5rem 1rem !important;
+    overflow: visible !important;
+  }
+}
+
+/* ==========================================================================
+   Print Preview Mode (In-App Preview)
+   ========================================================================== */
+body.print-preview-mode {
+  overflow: auto !important;
+}
+
+body.print-preview-mode .app-container,
+body.print-preview-mode .sidebar,
+body.print-preview-mode .main-content {
+  display: block !important;
+  position: static !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  width: 100% !important;
+  border: none !important;
+  box-shadow: none !important;
+  z-index: auto !important;
+  background: transparent !important;
+  background-image: none !important;
+}
+
+body.print-preview-mode .app-container {
+  padding-top: 92px !important;
+  background: #e2e8f0 !important;
+  min-height: 100vh !important;
+}
+
+body.print-preview-mode .sidebar > div:not(.map-page-container) {
+  display: none !important;
+}
+
+body.print-preview-mode .main-content {
+  padding: 0 !important;
+}
+
+body.print-preview-mode .map-page-container {
+  width: 210mm !important;
+  height: 296mm !important;
+  padding: 15mm 25mm !important;
+  margin: 0 auto 2rem auto !important;
+  background: #ffffff !important;
+  box-shadow: var(--shadow-paper) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: none !important;
+  position: relative !important;
+}
+
+body.print-preview-mode .print-map-header,
+body.print-preview-mode .print-map-footer {
+  display: block !important;
+}
+
+body.print-preview-mode #map-wrapper {
+  height: 220mm !important;
+  flex: none !important;
+  border: 2px solid #334155 !important;
+}
+
+body.print-preview-mode .leaflet-control-container,
+body.print-preview-mode #fit-map-btn,
+body.print-preview-mode .screen-only-chrome,
+body.print-preview-mode .photo-action-dock {
+  display: none !important;
+}
+
+body.print-preview-mode #report-container {
+  zoom: 1 !important;
+}
+
+body.print-preview-mode .photo-frame {
+  border-color: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+body.print-preview-mode .photo-frame input[type="checkbox"],
+body.print-preview-mode .photo-frame .custom-checkbox-label {
+  display: none !important;
+}
+
+body.print-preview-mode input,
+body.print-preview-mode textarea {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  resize: none !important;
+  color: #000000 !important;
+}
+
+body.print-preview-mode input::placeholder,
+body.print-preview-mode textarea::placeholder {
+  color: transparent !important;
+}
+
+/* ==========================================================================
+   Actual Print Styles (@media print)
+   ========================================================================== */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  body {
+    background: #ffffff;
+    margin: 0;
+    padding: 0;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .no-print,
+  .screen-only-chrome,
+  .photo-action-dock {
+    display: none !important;
+  }
+
+  .app-container,
+  .sidebar,
+  .main-content {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    z-index: auto !important;
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+
+  .map-page-container {
+    width: 210mm !important;
+    height: 296mm !important;
+    padding: 15mm 25mm !important;
+    margin: 0 auto !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: #ffffff !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .print-map-header,
+  .print-map-footer {
+    display: block !important;
+  }
+
+  #map-wrapper {
+    height: 220mm !important;
+    flex: none !important;
+    width: 100% !important;
+    border: 2px solid #334155 !important;
+    position: relative !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .leaflet-control-zoom,
+  .leaflet-control-attribution,
+  .leaflet-control-layers {
+    display: none !important;
+  }
+
+  #report-container {
+    display: block !important;
+    zoom: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .report-page {
+    width: 210mm !important;
+    height: 296mm !important;
+    margin: 0 !important;
+    padding: 12mm 20mm !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .report-page:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .photo-frame {
+    border-color: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  input,
+  textarea {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    resize: none !important;
+    color: #000000 !important;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: transparent !important;
+  }
+}

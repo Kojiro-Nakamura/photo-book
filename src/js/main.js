@@ -252,124 +252,131 @@ lucide.createIcons();
 
 
             updateMap();
-
             renderReport();
-
             updateZoomVisibility();
-
             updateSortButtonsVisibility();
-
-            
+            updatePhotoStats();
 
             if (photoDataList.length === 0) {
-
                 document.getElementById('empty-state').style.display = 'flex';
-
                 const warningEl = document.getElementById('no-location-warning');
-
                 if (warningEl) {
-
                     warningEl.classList.add('hidden');
-
                     warningEl.classList.remove('flex');
-
                 }
-
             } else {
-
                 document.getElementById('empty-state').style.display = 'none';
-
             }
-
             requestSave();
-
         }
-
-
 
         window.undo = function() {
-
             if (currentHistoryIndex > 0) {
-
                 currentHistoryIndex--;
-
                 restoreState(appHistory[currentHistoryIndex]);
-
                 updateUndoRedoUI();
-
                 showToast("元に戻しました");
-
             }
-
         };
-
-
 
         window.redo = function() {
-
             if (currentHistoryIndex < appHistory.length - 1) {
-
                 currentHistoryIndex++;
-
                 restoreState(appHistory[currentHistoryIndex]);
-
                 updateUndoRedoUI();
-
                 showToast("やり直しました");
-
             }
-
         };
 
-
-
         function updateUndoRedoUI() {
-
             const undoBtn = document.getElementById('btn-undo');
-
             const redoBtn = document.getElementById('btn-redo');
-
             if (!undoBtn || !redoBtn) return;
-
             undoBtn.disabled = currentHistoryIndex <= 0;
-
             redoBtn.disabled = currentHistoryIndex >= appHistory.length - 1;
-
         }
 
-
+        function updatePhotoStats() {
+            const badge = document.getElementById('photo-count-badge');
+            if (!badge) return;
+            const count = photoDataList.length;
+            if (count > 0) {
+                const pages = Math.ceil(count / PHOTOS_PER_PAGE);
+                badge.textContent = `${count}枚 · ${pages}頁`;
+                badge.classList.remove('hidden');
+            } else {
+                badge.textContent = '';
+                badge.classList.add('hidden');
+            }
+        }
 
         document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const markupModal = document.getElementById('markup-modal');
+                if (markupModal && !markupModal.classList.contains('hidden')) {
+                    if (isTyping) commitMarkupText();
+                    else closeMarkupModal();
+                    return;
+                }
+                const adjustModal = document.getElementById('adjust-modal');
+                if (adjustModal && !adjustModal.classList.contains('hidden')) {
+                    closeAdjustModal();
+                    return;
+                }
+                const alertModal = document.getElementById('alert-modal');
+                if (alertModal && !alertModal.classList.contains('hidden')) {
+                    closeAlertModal();
+                    return;
+                }
+                const deleteModal = document.getElementById('delete-confirm-modal');
+                if (deleteModal && !deleteModal.classList.contains('hidden')) {
+                    closeDeleteConfirmModal();
+                    return;
+                }
+                const confirmModal = document.getElementById('confirm-modal');
+                if (confirmModal && !confirmModal.classList.contains('hidden')) {
+                    closeConfirmModal();
+                    return;
+                }
+                if (document.body.classList.contains('print-preview-mode')) {
+                    exitPrintPreview();
+                    return;
+                }
+            }
 
             const isInput = document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA';
-
             if (isInput) return;
 
             if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-
             if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
-
         });
 
+        [
+            ['confirm-modal', () => closeConfirmModal()],
+            ['delete-confirm-modal', () => closeDeleteConfirmModal()],
+            ['alert-modal', () => closeAlertModal()],
+            ['adjust-modal', () => closeAdjustModal()]
+        ].forEach(([modalId, closeFn]) => {
+            const modalEl = document.getElementById(modalId);
+            if (modalEl) {
+                modalEl.addEventListener('click', (e) => {
+                    if (e.target === modalEl) closeFn();
+                });
+            }
+        });
 
-
+        let toastTimeout = null;
         function showToast(message) {
-
             const toast = document.getElementById('toast');
-
             const msgEl = document.getElementById('toast-message');
-
-            if(!toast || !msgEl) return;
-
+            if (!toast || !msgEl) return;
             msgEl.textContent = message;
-
-            toast.classList.remove('opacity-0');
-
-            setTimeout(() => toast.classList.add('opacity-0'), 2500);
-
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2500);
         }
-
-
 
         window.addEventListener('DOMContentLoaded', () => loadData());
 
@@ -1216,43 +1223,24 @@ lucide.createIcons();
 
 
                     const icon = L.divIcon({
-
                         className: 'custom-marker',
-
                         html: `<div style="position:relative; width:36px; height:36px;">
-
                                 ${directionHtml}
-
-                                <div style="position:absolute; top:6px; left:6px; background-color:#2563eb; color:white; border-radius:50%; width:24px; height:24px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:12px; border:2px solid white; box-shadow:0 1px 3px rgba(0,0,0,0.3); z-index:2;">
-
+                                <div class="custom-marker-badge">
                                  ${photo.id}
-
                                 </div>
-
                                </div>`,
-
                         iconSize: [36, 36],
-
                         iconAnchor: [18, 18]
-
                     });
 
-
-
                     const marker = L.marker([photo.lat, photo.lng], {icon: icon}).addTo(map);
-
                     marker.bindPopup(`
-
-                        <div style="text-align:center;">
-
-                            <strong>写真 ${photo.id}</strong><br>
-
-                            <img src="${photo.dataUrl}" style="max-width:150px; max-height:100px; margin-top:5px; border-radius:4px;"><br>
-
-                            <span style="font-size:10px; color:#666;">${photo.date}</span>
-
+                        <div style="text-align:center; min-width:136px;">
+                            <div style="font-weight:700; font-size:12px; color:#0f172a; margin-bottom:6px; font-variant-numeric:tabular-nums;">写真 ${photo.id}</div>
+                            <img src="${photo.dataUrl}" style="max-width:160px; max-height:110px; border-radius:8px; margin:0 auto; display:block; object-fit:cover; box-shadow:0 1px 4px rgba(15,23,42,0.12);">
+                            <div style="font-size:10px; color:#64748b; margin-top:6px; font-variant-numeric:tabular-nums;">${photo.date}</div>
                         </div>
-
                     `);
 
                     markers.push(marker);
@@ -1440,221 +1428,116 @@ lucide.createIcons();
 
 
         function generatePhotoCardHtml(photo) {
-
             let locStr = "位置情報なし";
-
             const isValidLoc = typeof photo.lat === 'number' && Number.isFinite(photo.lat) && typeof photo.lng === 'number' && Number.isFinite(photo.lng) && !(photo.lat === 0 && photo.lng === 0);
-
             if (isValidLoc) {
-
-                let dirStr = typeof photo.direction === 'number' && Number.isFinite(photo.direction) ? `<span class="ml-2 text-gray-500 font-sans">(撮影方向: ${photo.direction.toFixed(1)}°)</span>` : '';
-
+                let dirStr = typeof photo.direction === 'number' && Number.isFinite(photo.direction) ? `<span class="ml-2 text-slate-500 font-sans">(撮影方向: ${photo.direction.toFixed(1)}°)</span>` : '';
                 locStr = `N ${photo.lat.toFixed(5)}, E ${photo.lng.toFixed(5)} ${dirStr}`;
-
             }
 
-
-
             return `
-
                 <div class="photo-frame ${photo.selected ? 'selected' : ''}" id="photo-frame-${photo.id}">
-
-                    <div class="flex justify-between items-center mb-1 shrink-0">
-
-                        <div class="bg-blue-600 text-white font-bold rounded-full flex items-center justify-center shadow-sm text-sm border-2 border-white ring-1 ring-blue-500" style="min-width: 28px; height: 28px;">
-
+                    <div class="flex justify-between items-center mb-1.5 shrink-0">
+                        <div class="w-7 h-7 bg-blue-600 text-white font-bold rounded-full flex items-center justify-center shadow-sm text-xs tabular-nums border-2 border-white ring-1 ring-blue-500/80">
                             ${photo.id}
-
                         </div>
-
-                        <div class="no-print">
-
-                            <label class="custom-checkbox-label cursor-pointer flex items-center rounded-md px-4 py-1.5 shadow-sm select-none">
-
-                                <input type="checkbox" class="w-5 h-5 cursor-pointer accent-blue-600" ${photo.selected ? 'checked' : ''} onchange="toggleSelect(${photo.id}, this.checked)">
-
-                                <span class="ml-2 text-sm font-extrabold text-slate-700 transition-colors">選択</span>
-
+                        <div class="no-print screen-only-chrome">
+                            <label class="custom-checkbox-label cursor-pointer flex items-center gap-1.5 rounded-full px-3 py-1 shadow-sm select-none">
+                                <input type="checkbox" class="w-3.5 h-3.5 cursor-pointer accent-blue-600" ${photo.selected ? 'checked' : ''} onchange="toggleSelect(${photo.id}, this.checked)">
+                                <span class="text-xs font-semibold text-slate-600 transition-colors">選択</span>
                             </label>
-
                         </div>
-
                     </div>
-
                     <table class="photo-table">
-
                         <tr>
-
                             <td rowspan="5" class="photo-image-cell">
-
                                 <div class="photo-image-wrapper group">
-
-                                    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 hidden group-hover:flex gap-3 z-20 no-print">
-
-                                        <button onclick="rotatePhoto(${photo.id}, 'ccw')" class="bg-gray-800 bg-opacity-70 text-white p-2.5 rounded-full hover:bg-opacity-100 transition shadow-lg backdrop-blur-sm" title="左へ回転">
-
-                                            <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
-
+                                    <div class="photo-action-dock no-print screen-only-chrome">
+                                        <button onclick="rotatePhoto(${photo.id}, 'ccw')" class="p-1.5 rounded-full text-slate-200 hover:text-white hover:bg-white/15 transition" title="左へ回転">
+                                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                                         </button>
-
-                                        <button onclick="openMarkupModal(${photo.id})" class="bg-emerald-600 bg-opacity-90 text-white p-3 rounded-full hover:bg-opacity-100 transition shadow-lg backdrop-blur-sm border border-emerald-400" title="画像に書き込み">
-
-                                            <i data-lucide="pen-tool" class="w-6 h-6"></i>
-
+                                        <div class="w-px h-3.5 bg-white/15 mx-0.5"></div>
+                                        <button onclick="openMarkupModal(${photo.id})" class="p-1.5 rounded-full text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/25 transition" title="画像に書き込み">
+                                            <i data-lucide="pen-tool" class="w-4 h-4"></i>
                                         </button>
-
-                                        <button onclick="openAdjustModal(${photo.id})" class="bg-blue-600 bg-opacity-90 text-white p-3 rounded-full hover:bg-opacity-100 transition shadow-lg backdrop-blur-sm border border-blue-400" title="明るさ・色合い調整">
-
-                                            <i data-lucide="sliders-horizontal" class="w-6 h-6"></i>
-
+                                        <button onclick="openAdjustModal(${photo.id})" class="p-1.5 rounded-full text-blue-300 hover:text-blue-200 hover:bg-blue-500/25 transition" title="明るさ・色合い調整">
+                                            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                                         </button>
-
-                                        <button onclick="rotatePhoto(${photo.id}, 'cw')" class="bg-gray-800 bg-opacity-70 text-white p-2.5 rounded-full hover:bg-opacity-100 transition shadow-lg backdrop-blur-sm" title="右へ回転">
-
-                                            <i data-lucide="rotate-cw" class="w-5 h-5"></i>
-
+                                        <div class="w-px h-3.5 bg-white/15 mx-0.5"></div>
+                                        <button onclick="rotatePhoto(${photo.id}, 'cw')" class="p-1.5 rounded-full text-slate-200 hover:text-white hover:bg-white/15 transition" title="右へ回転">
+                                            <i data-lucide="rotate-cw" class="w-4 h-4"></i>
                                         </button>
-
                                     </div>
-
                                     <img src="${photo.dataUrl}" id="photo-img-${photo.id}" alt="現場写真">
-
                                 </div>
-
                             </td>
-
-                            <th><input type="text" class="w-full text-center outline-none bg-transparent font-bold focus:bg-white focus:ring-1 focus:ring-blue-500 rounded header-input-1" value="${escapeHtml(tableHeaders[1])}" oninput="updateHeader(1, this.value)" onchange="pushState()"></th>
-
-                            <td><input type="text" class="w-full text-sm outline-none bg-transparent" placeholder="例：舗装工 / 掘削" value="${escapeHtml(photo.koshu)}" onchange="updateTextData(${photo.id}, 'koshu', this.value)"></td>
-
+                            <th><input type="text" class="w-full text-center outline-none bg-transparent font-bold hover:bg-white/70 focus:bg-white focus:ring-2 focus:ring-blue-500/25 rounded px-1 py-0.5 transition-colors header-input-1" value="${escapeHtml(tableHeaders[1])}" oninput="updateHeader(1, this.value)" onchange="pushState()"></th>
+                            <td><input type="text" class="w-full text-sm outline-none bg-transparent hover:bg-slate-50/80 focus:bg-white focus:ring-2 focus:ring-blue-500/25 rounded px-1 py-0.5 transition-colors" placeholder="例：舗装工 / 掘削" value="${escapeHtml(photo.koshu)}" onchange="updateTextData(${photo.id}, 'koshu', this.value)"></td>
                         </tr>
-
                         <tr>
-
-                            <th><input type="text" class="w-full text-center outline-none bg-transparent font-bold focus:bg-white focus:ring-1 focus:ring-blue-500 rounded header-input-2" value="${escapeHtml(tableHeaders[2])}" oninput="updateHeader(2, this.value)" onchange="pushState()"></th>
-
-                            <td><input type="text" class="w-full text-sm outline-none bg-transparent" placeholder="例：No.1 + 5.0" value="${escapeHtml(photo.sokuten)}" onchange="updateTextData(${photo.id}, 'sokuten', this.value)"></td>
-
+                            <th><input type="text" class="w-full text-center outline-none bg-transparent font-bold hover:bg-white/70 focus:bg-white focus:ring-2 focus:ring-blue-500/25 rounded px-1 py-0.5 transition-colors header-input-2" value="${escapeHtml(tableHeaders[2])}" oninput="updateHeader(2, this.value)" onchange="pushState()"></th>
+                            <td><input type="text" class="w-full text-sm outline-none bg-transparent hover:bg-slate-50/80 focus:bg-white focus:ring-2 focus:ring-blue-500/25 rounded px-1 py-0.5 transition-colors" placeholder="例：No.1 + 5.0" value="${escapeHtml(photo.sokuten)}" onchange="updateTextData(${photo.id}, 'sokuten', this.value)"></td>
                         </tr>
-
                         <tr>
-
-                            <th><input type="text" class="w-full text-center outline-none bg-transparent font-bold focus:bg-white focus:ring-1 focus:ring-blue-500 rounded header-input-3" value="${escapeHtml(tableHeaders[3])}" oninput="updateHeader(3, this.value)" onchange="pushState()"></th>
-
-                            <td class="text-sm text-gray-700">${photo.date}</td>
-
+                            <th><input type="text" class="w-full text-center outline-none bg-transparent font-bold hover:bg-white/70 focus:bg-white focus:ring-2 focus:ring-blue-500/25 rounded px-1 py-0.5 transition-colors header-input-3" value="${escapeHtml(tableHeaders[3])}" oninput="updateHeader(3, this.value)" onchange="pushState()"></th>
+                            <td class="text-sm text-slate-700 tabular-nums px-1">${photo.date}</td>
                         </tr>
-
                         <tr>
-
-                            <th><input type="text" class="w-full text-center outline-none bg-transparent font-bold focus:bg-white focus:ring-1 focus:ring-blue-500 rounded header-input-4" value="${escapeHtml(tableHeaders[4])}" oninput="updateHeader(4, this.value)" onchange="pushState()"></th>
-
-                            <td class="text-[11px] text-gray-500 font-mono tracking-tighter">${locStr}</td>
-
+                            <th><input type="text" class="w-full text-center outline-none bg-transparent font-bold hover:bg-white/70 focus:bg-white focus:ring-2 focus:ring-blue-500/25 rounded px-1 py-0.5 transition-colors header-input-4" value="${escapeHtml(tableHeaders[4])}" oninput="updateHeader(4, this.value)" onchange="pushState()"></th>
+                            <td class="text-[11px] text-slate-500 font-mono tracking-tight tabular-nums px-1">${locStr}</td>
                         </tr>
-
                         <tr>
-
-                            <th><input type="text" class="w-full text-center outline-none bg-transparent font-bold focus:bg-white focus:ring-1 focus:ring-blue-500 rounded header-input-5" value="${escapeHtml(tableHeaders[5])}" oninput="updateHeader(5, this.value)" onchange="pushState()"></th>
-
+                            <th><input type="text" class="w-full text-center outline-none bg-transparent font-bold hover:bg-white/70 focus:bg-white focus:ring-2 focus:ring-blue-500/25 rounded px-1 py-0.5 transition-colors header-input-5" value="${escapeHtml(tableHeaders[5])}" oninput="updateHeader(5, this.value)" onchange="pushState()"></th>
                             <td class="align-top relative p-0">
-
                                 <div class="absolute inset-0 p-1">
-
-                                    <textarea class="w-full h-full text-sm outline-none resize-none leading-relaxed bg-transparent" placeholder="施工状況や特記事項を入力してください..." onchange="updateTextData(${photo.id}, 'bikou', this.value)">${escapeHtml(photo.bikou)}</textarea>
-
+                                    <textarea class="w-full h-full text-sm outline-none resize-none leading-relaxed bg-transparent hover:bg-slate-50/80 focus:bg-white focus:ring-2 focus:ring-blue-500/25 rounded px-1 py-0.5 transition-colors" placeholder="施工状況や特記事項を入力してください..." onchange="updateTextData(${photo.id}, 'bikou', this.value)">${escapeHtml(photo.bikou)}</textarea>
                                 </div>
-
                             </td>
-
                         </tr>
-
                     </table>
-
                 </div>
-
             `;
-
         }
-
-
 
         function generatePageHeaderHtml(projectName) {
-
             return `
-
                 <div class="flex justify-between items-end border-b-2 border-gray-800 pb-2 mb-3 shrink-0">
-
                     <div class="text-xl font-bold tracking-widest">写真管理台帳</div>
-
                     <div class="text-sm font-medium flex items-center">
-
-                        <input type="text" class="w-20 text-right outline-none bg-transparent font-medium focus:bg-white focus:ring-1 focus:ring-blue-500 rounded project-label-input" value="${escapeHtml(projectLabelText)}" oninput="updateProjectLabel(this.value)" onchange="pushState()">
-
+                        <input type="text" class="w-20 text-right outline-none bg-transparent font-medium hover:bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500/25 rounded px-1 transition-colors project-label-input" value="${escapeHtml(projectLabelText)}" oninput="updateProjectLabel(this.value)" onchange="pushState()">
                         <span class="border-b border-gray-400 px-2 project-name-display min-w-[150px]">${escapeHtml(projectName)}</span>
-
                     </div>
-
                 </div>
-
             `;
-
         }
 
-
-
         function renderReport() {
-
             const container = document.getElementById('report-container');
-
             container.innerHTML = '';
 
-            
-
             const projectName = document.getElementById('project-name').value || "工事名未入力";
-
             const pagesCount = Math.ceil(photoDataList.length / PHOTOS_PER_PAGE);
 
-
-
             for (let p = 0; p < pagesCount; p++) {
-
                 const pageStartIndex = p * PHOTOS_PER_PAGE;
-
                 const pagePhotos = photoDataList.slice(pageStartIndex, pageStartIndex + PHOTOS_PER_PAGE);
 
-
-
                 const pageDiv = document.createElement('div');
-
                 pageDiv.className = 'report-page';
-
-                
 
                 const headerHtml = generatePageHeaderHtml(projectName);
 
-                
-
                 let photosHtml = '<div class="flex-1 grid grid-rows-3 gap-2 min-h-0">';
-
                 pagePhotos.forEach(photo => {
-
                     photosHtml += generatePhotoCardHtml(photo);
-
                 });
-
                 photosHtml += '</div>';
 
-
-
                 pageDiv.innerHTML = headerHtml + photosHtml;
-
                 container.appendChild(pageDiv);
-
             }
-
+            updatePhotoStats();
             lucide.createIcons();
-
         }
 
 
@@ -1770,21 +1653,17 @@ lucide.createIcons();
 
 
         window.updateSortButtonsVisibility = function() {
-
-            const hasSelection = photoDataList.some(p => p.selected);
-
+            const selectedCount = photoDataList.filter(p => p.selected).length;
             const sortControls = document.getElementById('sort-controls');
-
-            if (hasSelection) {
-
-                sortControls.classList.remove('opacity-0', 'translate-y-10', 'pointer-events-none');
-
-            } else {
-
-                sortControls.classList.add('opacity-0', 'translate-y-10', 'pointer-events-none');
-
+            const badge = document.getElementById('selected-count-badge');
+            if (badge) {
+                badge.textContent = `${selectedCount}件選択`;
             }
-
+            if (selectedCount > 0) {
+                sortControls.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+            } else {
+                sortControls.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+            }
         };
 
 
@@ -2397,52 +2276,68 @@ lucide.createIcons();
 
 
 
-        window.changeMarkupSize = function(delta) {
-
+        function syncMarkupSizeDisplay() {
             const slider = document.getElementById('markup-size');
+            const sizeVal = document.getElementById('markup-size-val');
+            if (slider && sizeVal) {
+                sizeVal.textContent = `${slider.value}px`;
+            }
+        }
 
-            let newVal = parseInt(slider.value) + delta;
+        function syncMarkupColorSwatches(hex) {
+            const normalized = String(hex || '').toLowerCase();
+            document.querySelectorAll('.color-swatch[data-color]').forEach(swatch => {
+                swatch.classList.toggle('is-active', swatch.dataset.color.toLowerCase() === normalized);
+            });
+        }
 
-            if (newVal < parseInt(slider.min)) newVal = parseInt(slider.min);
-
-            if (newVal > parseInt(slider.max)) newVal = parseInt(slider.max);
-
-            slider.value = newVal;
-
+        window.setMarkupColor = function(hex) {
+            const colorInput = document.getElementById('markup-color');
+            if (colorInput) {
+                colorInput.value = hex;
+            }
+            syncMarkupColorSwatches(hex);
+            if (isTyping && textInput) {
+                textInput.style.color = hex;
+            }
         };
 
+        const markupColorInput = document.getElementById('markup-color');
+        if (markupColorInput) {
+            markupColorInput.addEventListener('input', (e) => {
+                syncMarkupColorSwatches(e.target.value);
+                if (isTyping && textInput) {
+                    textInput.style.color = e.target.value;
+                }
+            });
+        }
 
+        const markupSizeSlider = document.getElementById('markup-size');
+        if (markupSizeSlider) {
+            markupSizeSlider.addEventListener('input', syncMarkupSizeDisplay);
+            syncMarkupSizeDisplay();
+        }
+
+        window.changeMarkupSize = function(delta) {
+            const slider = document.getElementById('markup-size');
+            let newVal = parseInt(slider.value) + delta;
+            if (newVal < parseInt(slider.min)) newVal = parseInt(slider.min);
+            if (newVal > parseInt(slider.max)) newVal = parseInt(slider.max);
+            slider.value = newVal;
+            syncMarkupSizeDisplay();
+        };
 
         window.setMarkupTool = function(toolName) {
-
             commitMarkupText();
-
             currentTool = toolName;
-
             document.querySelectorAll('.markup-tool-btn').forEach(btn => {
-
-                btn.classList.remove('bg-blue-100', 'ring-2', 'ring-blue-500');
-
+                btn.classList.toggle('is-active', btn.id === `tool-${toolName}`);
             });
-
-            const activeBtn = document.getElementById(`tool-${toolName}`);
-
-            if (activeBtn) {
-
-                activeBtn.classList.add('bg-blue-100', 'ring-2', 'ring-blue-500');
-
-            }
-
             if (toolName === 'text') {
-
                 markupCanvas.parentElement.style.cursor = 'text';
-
             } else {
-
                 markupCanvas.parentElement.style.cursor = 'crosshair';
-
             }
-
         };
 
 
