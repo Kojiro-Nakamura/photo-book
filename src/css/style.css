@@ -2,6 +2,10 @@
    Photo Ledger & Location Map — Precision Japanese Editorial Studio CSS
    ========================================================================== */
 
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
   --surface-canvas: #eef1f6;
   --surface-panel: #ffffff;

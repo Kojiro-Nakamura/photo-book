@@ -4,6 +4,8 @@
     <meta name="google" content="notranslate">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp; connect-src 'self' https://cyberjapandata.gsi.go.jp https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self';">
     <meta name="description" content="GPS付き現場写真から撮影位置図とA4写真管理台帳を自動生成するオフライン対応アプリ">
     <meta name="theme-color" content="#2563eb">
     <title>現場写真 Exif連携・位置図＆台帳自動生成アプリ</title>
@@ -13,40 +15,7 @@
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', '"Noto Sans JP"', '-apple-system', 'BlinkMacSystemFont', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic UI"', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
-                    }
-                }
-            }
-        };
-    </script>
-
-    <!-- Leaflet (地図ライブラリ) -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <!-- Exif.js (写真のメタデータ読み取り) -->
-    <script src="https://cdn.jsdelivr.net/npm/exif-js"></script>
-
-    <!-- heic2any (HEIC形式の画像をJPEGに変換) -->
-    <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
-
-    <!-- localForage (ブラウザの大容量データベース IndexedDB を簡単に扱うためのライブラリ) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
-
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <link rel="stylesheet" href="/src/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
 </head>
 <body class="bg-slate-100 text-slate-900 font-sans overflow-hidden jp-ui">
 
@@ -67,11 +36,11 @@
             </div>
         </div>
         <div class="flex items-center gap-2.5 shrink-0 ml-4">
-            <button onclick="window.print()" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-900 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 shadow-sm">
+            <button type="button" id="btn-print-now" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-900 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 shadow-sm">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>このまま印刷する</span>
             </button>
-            <button onclick="exitPrintPreview()" class="px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/15 rounded-xl text-sm font-medium transition flex items-center gap-1.5">
+            <button type="button" id="btn-exit-print-preview" class="px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/15 rounded-xl text-sm font-medium transition flex items-center gap-1.5">
                 <i data-lucide="x" class="w-4 h-4"></i>
                 <span>閉じる</span>
             </button>
@@ -91,15 +60,15 @@
 
     <!-- ズームコントロール（右上フローティングピル） -->
     <div id="zoom-controls" class="fixed top-5 right-6 z-50 no-print select-none flex items-center gap-1.5 glass-light px-3 py-1.5 rounded-full transition-all duration-300 opacity-0 pointer-events-none">
-        <button onclick="fitZoomToScreen(true)" class="text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-full p-1.5 transition" title="画面幅に自動フィット">
+        <button type="button" id="btn-zoom-fit" class="text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-full p-1.5 transition" title="画面幅に自動フィット">
             <i data-lucide="monitor" class="w-4 h-4"></i>
         </button>
         <div class="w-px h-4 bg-slate-200 mx-0.5"></div>
-        <button onclick="changeZoom(-10)" class="text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-full p-1.5 transition" title="縮小">
+        <button type="button" id="btn-zoom-out" class="text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-full p-1.5 transition" title="縮小">
             <i data-lucide="minus" class="w-3.5 h-3.5"></i>
         </button>
         <input type="range" id="zoom-slider" min="30" max="150" value="100" step="10" class="modern-slider w-24 mx-1">
-        <button onclick="changeZoom(10)" class="text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-full p-1.5 transition" title="拡大">
+        <button type="button" id="btn-zoom-in" class="text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-full p-1.5 transition" title="拡大">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
         </button>
         <span id="zoom-value" class="text-xs font-mono font-medium text-slate-700 w-10 text-right tabular-nums">100%</span>
@@ -110,18 +79,18 @@
         <div class="glass-dark text-white rounded-2xl px-3 py-2 flex items-center gap-1.5">
             <span id="selected-count-badge" class="text-xs font-semibold text-blue-300 px-2.5 tabular-nums whitespace-nowrap">0件選択</span>
             <div class="w-px h-5 bg-white/15"></div>
-            <button onclick="moveSelectedUp()" class="p-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 transition flex items-center justify-center" title="上に移動">
+            <button type="button" id="btn-move-up" class="p-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 transition flex items-center justify-center" title="上に移動">
                 <i data-lucide="arrow-up" class="w-4 h-4"></i>
             </button>
-            <button onclick="moveSelectedDown()" class="p-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 transition flex items-center justify-center" title="下に移動">
+            <button type="button" id="btn-move-down" class="p-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 transition flex items-center justify-center" title="下に移動">
                 <i data-lucide="arrow-down" class="w-4 h-4"></i>
             </button>
             <div class="w-px h-5 bg-white/15"></div>
-            <button onclick="confirmDeleteSelected()" class="p-2 rounded-xl text-slate-300 hover:text-rose-300 hover:bg-rose-500/20 transition flex items-center justify-center" title="選択した写真を削除">
+            <button type="button" id="btn-delete-selected" class="p-2 rounded-xl text-slate-300 hover:text-rose-300 hover:bg-rose-500/20 transition flex items-center justify-center" title="選択した写真を削除">
                 <i data-lucide="trash-2" class="w-4 h-4"></i>
             </button>
             <div class="w-px h-5 bg-white/15"></div>
-            <button onclick="clearSelection()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 transition whitespace-nowrap" title="選択をすべて解除">
+            <button type="button" id="btn-clear-selection" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 transition whitespace-nowrap" title="選択をすべて解除">
                 解除
             </button>
         </div>
@@ -149,10 +118,10 @@
                     <div class="flex items-center gap-2 shrink-0">
                         <span id="photo-count-badge" class="hidden text-[11px] font-medium text-slate-600 bg-slate-100 border border-slate-200/80 px-2.5 py-1 rounded-full tabular-nums whitespace-nowrap"></span>
                         <div class="flex items-center bg-slate-100/80 p-0.5 rounded-xl border border-slate-200/70">
-                            <button id="btn-undo" onclick="undo()" disabled class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm transition disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:shadow-none" title="元に戻す (Ctrl+Z)">
+                            <button type="button" id="btn-undo" disabled class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm transition disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:shadow-none" title="元に戻す (Ctrl+Z)">
                                 <i data-lucide="undo-2" class="w-4 h-4"></i>
                             </button>
-                            <button id="btn-redo" onclick="redo()" disabled class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm transition disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:shadow-none" title="やり直す (Ctrl+Y)">
+                            <button type="button" id="btn-redo" disabled class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm transition disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:shadow-none" title="やり直す (Ctrl+Y)">
                                 <i data-lucide="redo-2" class="w-4 h-4"></i>
                             </button>
                         </div>
@@ -164,20 +133,20 @@
                         <label for="project-name" class="block text-xs font-semibold text-slate-600 mb-1.5">工事名・件名</label>
                         <div class="relative">
                             <i data-lucide="file-text" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                            <input type="text" id="project-name" placeholder="例：令和〇年度 〇〇整備工事" class="w-full bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200/90 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all">
+                            <input type="text" id="project-name" maxlength="200" placeholder="例：令和〇年度 〇〇整備工事" class="w-full bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200/90 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all">
                         </div>
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <button onclick="document.getElementById('file-input').click()" class="flex-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 py-2 px-3 rounded-xl text-xs font-semibold transition flex justify-center items-center gap-1.5 shadow-sm">
+                        <button type="button" id="btn-add-photos" class="flex-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 py-2 px-3 rounded-xl text-xs font-semibold transition flex justify-center items-center gap-1.5 shadow-sm">
                             <i data-lucide="image-plus" class="w-3.5 h-3.5 text-blue-600"></i>
                             <span>追加</span>
                         </button>
-                        <button onclick="clearAllData()" class="px-3 py-2 bg-transparent hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-transparent hover:border-rose-200 rounded-xl text-xs font-semibold transition flex justify-center items-center gap-1.5" title="すべてのデータをクリア">
+                        <button type="button" id="btn-clear-all" class="px-3 py-2 bg-transparent hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-transparent hover:border-rose-200 rounded-xl text-xs font-semibold transition flex justify-center items-center gap-1.5" title="すべてのデータをクリア">
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             <span>クリア</span>
                         </button>
-                        <button onclick="triggerPrint()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-2 px-3 rounded-xl text-xs font-semibold transition flex justify-center items-center gap-1.5 shadow-sm">
+                        <button type="button" id="btn-trigger-print" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-2 px-3 rounded-xl text-xs font-semibold transition flex justify-center items-center gap-1.5 shadow-sm">
                             <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                             <span>印刷</span>
                         </button>
@@ -225,7 +194,7 @@
                 <div id="map-wrapper" class="flex-1 w-full bg-slate-200 relative min-h-0">
                     <div id="map" class="w-full h-full absolute inset-0 z-10"></div>
 
-                    <button onclick="fitMapToBounds()" class="absolute top-[86px] left-[10px] z-[1000] glass-light w-[34px] h-[34px] flex items-center justify-center rounded-xl text-slate-700 hover:text-blue-600 transition no-print" title="すべての写真が収まるように全体表示" id="fit-map-btn" style="display: none;">
+                    <button type="button" id="fit-map-btn" class="absolute top-[86px] left-[10px] z-[1000] glass-light w-[34px] h-[34px] hidden items-center justify-center rounded-xl text-slate-700 hover:text-blue-600 transition no-print" title="すべての写真が収まるように全体表示">
                         <i data-lucide="maximize-2" class="w-4 h-4"></i>
                     </button>
 
@@ -263,7 +232,7 @@
                     <p class="text-sm text-slate-500 leading-relaxed mb-6">
                         左側のエリア、またはこの画面に写真をドラッグ＆ドロップすると、ExifのGPS・日時情報から撮影位置図とA4台帳を自動生成します。
                     </p>
-                    <button onclick="document.getElementById('file-input').click()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+                    <button type="button" id="btn-empty-add-photos" class="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl shadow-sm transition">
                         <i data-lucide="image-plus" class="w-4 h-4"></i>
                         <span>写真を選択して始める</span>
                     </button>
@@ -300,8 +269,8 @@
                 </div>
             </div>
             <div class="flex justify-end gap-2.5">
-                <button onclick="closeConfirmModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">キャンセル</button>
-                <button onclick="executeClearAll()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold transition shadow-sm">クリアする</button>
+                <button type="button" id="btn-confirm-cancel" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">キャンセル</button>
+                <button type="button" id="btn-confirm-execute" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold transition shadow-sm">クリアする</button>
             </div>
         </div>
     </div>
@@ -318,8 +287,8 @@
                 </div>
             </div>
             <div class="flex justify-end gap-2.5">
-                <button onclick="closeDeleteConfirmModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">キャンセル</button>
-                <button onclick="executeDeleteSelected()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold transition shadow-sm">削除する</button>
+                <button type="button" id="btn-delete-cancel" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">キャンセル</button>
+                <button type="button" id="btn-delete-execute" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold transition shadow-sm">削除する</button>
             </div>
         </div>
     </div>
@@ -334,8 +303,8 @@
             </div>
             <div id="duplicate-modal-message" class="text-sm text-slate-600 mb-5 whitespace-pre-wrap max-h-44 overflow-y-auto bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 leading-relaxed"></div>
             <div class="flex justify-end gap-2.5">
-                <button id="duplicate-btn-no" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">スキップする</button>
-                <button id="duplicate-btn-yes" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold transition shadow-sm">追加する</button>
+                <button type="button" id="duplicate-btn-no" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">スキップする</button>
+                <button type="button" id="duplicate-btn-yes" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold transition shadow-sm">追加する</button>
             </div>
         </div>
     </div>
@@ -350,7 +319,7 @@
             </div>
             <div id="alert-modal-message" class="text-sm text-slate-600 mb-5 whitespace-pre-wrap max-h-60 overflow-y-auto bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 leading-relaxed"></div>
             <div class="flex justify-end">
-                <button onclick="closeAlertModal()" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold transition shadow-sm">確認</button>
+                <button type="button" id="btn-alert-ok" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold transition shadow-sm">確認</button>
             </div>
         </div>
     </div>
@@ -370,7 +339,7 @@
                         <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-600"></i>
                         <span>画像の色調補正</span>
                     </h3>
-                    <button onclick="closeAdjustModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" title="閉じる">
+                    <button type="button" id="btn-adjust-close-x" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" title="閉じる">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -384,7 +353,7 @@
                             </label>
                             <span id="val-brightness" class="text-[11px] font-mono font-medium bg-slate-100 px-2 py-0.5 rounded-md text-slate-700 tabular-nums">100%</span>
                         </div>
-                        <input type="range" id="slider-brightness" min="30" max="170" value="100" class="modern-slider w-full" oninput="updateAdjustPreview()">
+                        <input type="range" id="slider-brightness" min="30" max="170" value="100" class="modern-slider w-full">
                     </div>
                     <div>
                         <div class="flex justify-between items-center mb-2.5">
@@ -394,7 +363,7 @@
                             </label>
                             <span id="val-contrast" class="text-[11px] font-mono font-medium bg-slate-100 px-2 py-0.5 rounded-md text-slate-700 tabular-nums">100%</span>
                         </div>
-                        <input type="range" id="slider-contrast" min="30" max="170" value="100" class="modern-slider w-full" oninput="updateAdjustPreview()">
+                        <input type="range" id="slider-contrast" min="30" max="170" value="100" class="modern-slider w-full">
                     </div>
                     <div>
                         <div class="flex justify-between items-center mb-2.5">
@@ -404,18 +373,18 @@
                             </label>
                             <span id="val-saturate" class="text-[11px] font-mono font-medium bg-slate-100 px-2 py-0.5 rounded-md text-slate-700 tabular-nums">100%</span>
                         </div>
-                        <input type="range" id="slider-saturate" min="0" max="200" value="100" class="modern-slider w-full" oninput="updateAdjustPreview()">
+                        <input type="range" id="slider-saturate" min="0" max="200" value="100" class="modern-slider w-full">
                     </div>
                 </div>
 
                 <div class="pt-4 border-t border-slate-100 flex flex-col gap-2.5">
-                    <button onclick="resetAdjustments()" class="w-full py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-xl font-semibold transition text-xs border border-slate-200/80 flex items-center justify-center gap-1.5">
+                    <button type="button" id="btn-adjust-reset" class="w-full py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-xl font-semibold transition text-xs border border-slate-200/80 flex items-center justify-center gap-1.5">
                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                         <span>標準に戻す</span>
                     </button>
                     <div class="flex gap-2">
-                        <button onclick="closeAdjustModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">キャンセル</button>
-                        <button onclick="applyAdjustments()" class="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 shadow-sm">
+                        <button type="button" id="btn-adjust-cancel" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">キャンセル</button>
+                        <button type="button" id="btn-adjust-apply" class="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 shadow-sm">
                             <i data-lucide="check" class="w-4 h-4"></i>
                             <span>適用する</span>
                         </button>
@@ -436,18 +405,18 @@
                 </h3>
                 <div class="flex items-center gap-2">
                     <div class="flex items-center bg-slate-100/80 p-0.5 rounded-xl border border-slate-200/70">
-                        <button onclick="undoMarkup()" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm transition" title="元に戻す">
+                        <button type="button" id="btn-markup-undo" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm transition" title="元に戻す">
                             <i data-lucide="undo-2" class="w-4 h-4"></i>
                         </button>
-                        <button onclick="redoMarkup()" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm transition" title="やり直す">
+                        <button type="button" id="btn-markup-redo" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm transition" title="やり直す">
                             <i data-lucide="redo-2" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <button onclick="clearMarkup()" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl hover:bg-amber-50 hover:border-amber-200 text-amber-700 flex items-center gap-1.5 text-xs font-semibold transition" title="すべての書き込みを消去">
+                    <button type="button" id="btn-markup-clear" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl hover:bg-amber-50 hover:border-amber-200 text-amber-700 flex items-center gap-1.5 text-xs font-semibold transition" title="すべての書き込みを消去">
                         <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
                         <span>クリア</span>
                     </button>
-                    <button onclick="closeMarkupModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition ml-1" title="閉じる">
+                    <button type="button" id="btn-markup-close-x" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition ml-1" title="閉じる">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -456,22 +425,22 @@
             <!-- ツールバー -->
             <div class="px-5 py-2.5 bg-slate-50/80 border-b border-slate-100 flex flex-wrap gap-4 items-center shrink-0 select-none">
                 <div class="flex bg-slate-200/70 p-1 rounded-xl gap-1">
-                    <button onclick="setMarkupTool('pen')" id="tool-pen" class="p-2 markup-tool-btn is-active" title="ペン (フリーハンド)">
+                    <button type="button" id="tool-pen" data-tool="pen" class="p-2 markup-tool-btn is-active" title="ペン (フリーハンド)">
                         <i data-lucide="pen" class="w-4 h-4"></i>
                     </button>
-                    <button onclick="setMarkupTool('line')" id="tool-line" class="p-2 markup-tool-btn" title="直線">
+                    <button type="button" id="tool-line" data-tool="line" class="p-2 markup-tool-btn" title="直線">
                         <i data-lucide="minus" class="w-4 h-4"></i>
                     </button>
-                    <button onclick="setMarkupTool('arrow')" id="tool-arrow" class="p-2 markup-tool-btn" title="矢印">
+                    <button type="button" id="tool-arrow" data-tool="arrow" class="p-2 markup-tool-btn" title="矢印">
                         <i data-lucide="move-up-right" class="w-4 h-4"></i>
                     </button>
-                    <button onclick="setMarkupTool('circle')" id="tool-circle" class="p-2 markup-tool-btn" title="円・楕円">
+                    <button type="button" id="tool-circle" data-tool="circle" class="p-2 markup-tool-btn" title="円・楕円">
                         <i data-lucide="circle" class="w-4 h-4"></i>
                     </button>
-                    <button onclick="setMarkupTool('rect')" id="tool-rect" class="p-2 markup-tool-btn" title="四角形">
+                    <button type="button" id="tool-rect" data-tool="rect" class="p-2 markup-tool-btn" title="四角形">
                         <i data-lucide="square" class="w-4 h-4"></i>
                     </button>
-                    <button onclick="setMarkupTool('text')" id="tool-text" class="p-2 markup-tool-btn" title="テキスト入力">
+                    <button type="button" id="tool-text" data-tool="text" class="p-2 markup-tool-btn" title="テキスト入力">
                         <i data-lucide="type" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -481,13 +450,13 @@
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-semibold text-slate-500">色</span>
                     <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="setMarkupColor('#ef4444')" data-color="#ef4444" class="color-swatch is-active" style="background-color: #ef4444;" title="赤"></button>
-                        <button type="button" onclick="setMarkupColor('#f97316')" data-color="#f97316" class="color-swatch" style="background-color: #f97316;" title="オレンジ"></button>
-                        <button type="button" onclick="setMarkupColor('#eab308')" data-color="#eab308" class="color-swatch" style="background-color: #eab308;" title="黄"></button>
-                        <button type="button" onclick="setMarkupColor('#10b981')" data-color="#10b981" class="color-swatch" style="background-color: #10b981;" title="緑"></button>
-                        <button type="button" onclick="setMarkupColor('#2563eb')" data-color="#2563eb" class="color-swatch" style="background-color: #2563eb;" title="青"></button>
-                        <button type="button" onclick="setMarkupColor('#ffffff')" data-color="#ffffff" class="color-swatch" style="background-color: #ffffff;" title="白"></button>
-                        <button type="button" onclick="setMarkupColor('#0f172a')" data-color="#0f172a" class="color-swatch" style="background-color: #0f172a;" title="黒"></button>
+                        <button type="button" data-color="#ef4444" class="color-swatch is-active" style="background-color: #ef4444;" title="赤"></button>
+                        <button type="button" data-color="#f97316" class="color-swatch" style="background-color: #f97316;" title="オレンジ"></button>
+                        <button type="button" data-color="#eab308" class="color-swatch" style="background-color: #eab308;" title="黄"></button>
+                        <button type="button" data-color="#10b981" class="color-swatch" style="background-color: #10b981;" title="緑"></button>
+                        <button type="button" data-color="#2563eb" class="color-swatch" style="background-color: #2563eb;" title="青"></button>
+                        <button type="button" data-color="#ffffff" class="color-swatch" style="background-color: #ffffff;" title="白"></button>
+                        <button type="button" data-color="#0f172a" class="color-swatch" style="background-color: #0f172a;" title="黒"></button>
                     </div>
                     <input type="color" id="markup-color" value="#ef4444" class="w-7 h-7 rounded-full cursor-pointer border border-slate-300 bg-transparent p-0.5 ml-1" title="カスタムカラー">
                 </div>
@@ -496,11 +465,11 @@
 
                 <div class="flex items-center gap-1.5">
                     <span class="text-xs font-semibold text-slate-500 mr-0.5">太さ</span>
-                    <button onclick="changeMarkupSize(-1)" class="p-1 text-slate-500 hover:text-blue-600 hover:bg-slate-200/70 rounded-lg transition" title="細く">
+                    <button type="button" id="btn-markup-size-down" class="p-1 text-slate-500 hover:text-blue-600 hover:bg-slate-200/70 rounded-lg transition" title="細く">
                         <i data-lucide="minus" class="w-3.5 h-3.5"></i>
                     </button>
                     <input type="range" id="markup-size" min="2" max="10" value="5" class="modern-slider w-24">
-                    <button onclick="changeMarkupSize(1)" class="p-1 text-slate-500 hover:text-blue-600 hover:bg-slate-200/70 rounded-lg transition" title="太く">
+                    <button type="button" id="btn-markup-size-up" class="p-1 text-slate-500 hover:text-blue-600 hover:bg-slate-200/70 rounded-lg transition" title="太く">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                     </button>
                     <span id="markup-size-val" class="text-[11px] font-mono font-medium text-slate-600 w-9 text-right tabular-nums">5px</span>
@@ -516,14 +485,14 @@
                     <canvas id="markup-canvas" class="block absolute top-0 left-0 max-w-none"></canvas>
                     <canvas id="markup-overlay-canvas" class="block absolute top-0 left-0 max-w-none"></canvas>
                     <!-- テキスト入力用ボックス -->
-                    <textarea id="markup-text-input" class="absolute hidden bg-transparent outline-none resize-none overflow-hidden" style="font-family: sans-serif; white-space: pre-wrap; word-wrap: break-word; color: #ef4444; text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff; z-index: 10;"></textarea>
+                    <textarea id="markup-text-input" maxlength="500" class="absolute hidden bg-transparent outline-none resize-none overflow-hidden" style="font-family: sans-serif; white-space: pre-wrap; word-wrap: break-word; color: #ef4444; text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff; z-index: 10;"></textarea>
                 </div>
             </div>
 
             <!-- フッター -->
             <div class="px-5 py-3.5 bg-white border-t border-slate-100 flex justify-end gap-2.5 shrink-0">
-                <button onclick="closeMarkupModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">キャンセル</button>
-                <button onclick="saveMarkup()" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold transition shadow-sm flex items-center gap-1.5">
+                <button type="button" id="btn-markup-cancel" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">キャンセル</button>
+                <button type="button" id="btn-markup-save" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold transition shadow-sm flex items-center gap-1.5">
                     <i data-lucide="check" class="w-4 h-4"></i>
                     <span>完了・保存</span>
                 </button>
